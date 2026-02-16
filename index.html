@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Seni Bekliyorum Güzelim ✨</title>
+    <style>
+        :root { --bg: #050505; --heart: #ff4d6d; --gold: #ffd700; }
+        
+        /* TIINY HOST REKLAM ENGELLEYİCİ */
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg) !important; overflow: hidden; touch-action: none; font-family: 'Segoe UI', sans-serif; position: fixed; }
+        iframe, div[class*="tiiny"], #tiiny-host-badge, .tiiny-branding, img[src*="tiiny"] { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+
+        /* El Feneri ve Yıldızlar */
+        #flashlight { position: fixed; inset: 0; background: radial-gradient(circle 140px at center, transparent 10%, rgba(0,0,0,0.99) 85%); z-index: 9999; pointer-events: none; }
+        .star { position: absolute; background: white; border-radius: 50%; pointer-events: none; z-index: 9998; animation: starFade 0.8s forwards; }
+        @keyframes starFade { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0); } }
+
+        /* Oyun Alanı */
+        #game-area { width: 100%; height: 100%; position: relative; z-index: 100; }
+        #chest { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 160px; height: 160px; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .lock-hole { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); width: 15px; height: 25px; background: #222; border: 2px solid gold; border-radius: 5px; }
+        .key { position: absolute; width: 50px; height: 50px; cursor: grab; filter: drop-shadow(0 0 8px gold); z-index: 110; }
+
+        /* Daktilo Overlay */
+        #note-overlay { position: fixed; top: 15%; width: 100%; text-align: center; color: white; font-size: 1.1rem; font-weight: bold; z-index: 10000; pointer-events: none; text-shadow: 0 0 10px var(--heart); padding: 20px; box-sizing: border-box; min-height: 3em; }
+
+        /* Emoji Patlaması */
+        .falling-emoji { position: fixed; font-size: 50px; z-index: 20000; pointer-events: none; animation: emojiAnim 2s ease-in forwards; }
+        @keyframes emojiAnim { 0% { transform: translateY(100vh) scale(0.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; } }
+
+        /* Final Ekranı */
+        #final { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, #fff0f3, #ffb7c5); z-index: 30000; opacity: 0; transition: opacity 1.5s ease; }
+        .final-box { background: white; padding: 35px 25px; border-radius: 25px; box-shadow: 0 15px 40px rgba(216, 0, 50, 0.2); max-width: 85%; border: 2px solid #ffccd5; text-align: center; }
+        .final-text { color: #d80032; font-size: 1.7rem; font-weight: 800; line-height: 1.4; min-height: 100px; display: flex; align-items: center; justify-content: center; }
+        
+        .cursor { display: inline-block; width: 3px; height: 1.2em; background-color: #d80032; margin-left: 5px; animation: blink 1s infinite; vertical-align: middle; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div id="flashlight"></div>
+<div id="note-overlay"></div>
+<div id="game-area">
+    <div id="chest">
+        <svg viewBox="0 0 32 32"><path fill="#ff4d6d" d="M16 28.5L14.1 26.8C7.33 20.66 2.5 16.28 2.5 11C2.5 6.58 5.92 3.17 10.33 3.17C12.83 3.17 15.22 4.33 16.75 6.17C18.28 4.33 20.67 3.17 23.17 3.17C27.58 3.17 31 6.58 31 11C31 16.28 26.17 20.66 19.4 26.8L17.5 28.5H16Z"/></svg>
+        <div class="lock-hole"></div>
+    </div>
+</div>
+
+<div id="final">
+    <div class="final-box">
+        <div class="final-text" id="typewriter-final"></div>
+    </div>
+</div>
+
+<script>
+    // Tiiny Host Reklam Koruma
+    setInterval(() => {
+        const ads = document.querySelectorAll('div[class*="tiiny"], a[href*="tiiny"], iframe, #tiiny-host-badge');
+        ads.forEach(ad => ad.remove());
+    }, 100);
+
+    const flashlight = document.getElementById('flashlight');
+    const noteOverlay = document.getElementById('note-overlay');
+    const chest = document.getElementById('chest');
+    const final = document.getElementById('final');
+    const finalTypewriter = document.getElementById('typewriter-final');
+    let found = 0;
+
+    const msgs = [
+        "Bu anahtarr seninn dünyaalaarrr güzelliğinii temsill ediyo güzelimmm",
+        "Bu anahtar senin tatluşşluğunu temsil ediyo güzelimmm",
+        "Bu anahtar seni çooookkkk sevdiğimi temsil ediyo güzelimmm",
+        "Bu anahtar da seni görünce beni temsil ediyo güzelimmm"
+    ];
+
+    const finalMsg = "Kalbimin anahtarını buldunn dünyalarrrr güzelimmm benimmm😍😍 🫶🫶🫶";
+
+    // El Feneri ve Yıldız Tozu
+    const handleMove = (e) => {
+        const x = e.clientX || (e.touches ? e.touches[0].clientX : window.innerWidth/2);
+        const y = e.clientY || (e.touches ? e.touches[0].clientY : window.innerHeight/2);
+        flashlight.style.background = `radial-gradient(circle 140px at ${x}px ${y}px, transparent 10%, rgba(0,0,0,0.99) 85%)`;
+        
+        if (Math.random() > 0.8) {
+            const s = document.createElement('div');
+            s.className = 'star';
+            s.style.width = s.style.height = '3px';
+            s.style.left = x + 'px'; s.style.top = y + 'px';
+            document.body.appendChild(s);
+            setTimeout(() => s.remove(), 800);
+        }
+    };
+    window.onmousemove = handleMove; window.ontouchmove = handleMove;
+
+    // Anahtarları Yerleştir
+    const pos = [{t:'15%',l:'15%'}, {t:'82%',l:'12%'}, {t:'18%',l:'85%'}, {t:'78%',l:'82%'}];
+    pos.forEach((p, i) => {
+        const k = document.createElement('div');
+        k.className = 'key';
+        k.style.top = p.t; k.style.left = p.l;
+        k.innerHTML = `<svg viewBox="0 0 24 24" fill="gold"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>`;
+        makeDrag(k, i);
+        document.body.appendChild(k);
+    });
+
+    function makeDrag(el, idx) {
+        let x = 0, y = 0;
+        const start = (e) => {
+            x = e.clientX || e.touches[0].clientX; y = e.clientY || e.touches[0].clientY;
+            document.onmousemove = drag; document.ontouchmove = drag;
+            document.onmouseup = stop; document.ontouchend = stop;
+        };
+        const drag = (e) => {
+            const cx = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const cy = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            el.style.top = (el.offsetTop - (y - cy)) + "px";
+            el.style.left = (el.offsetLeft - (x - cx)) + "px";
+            x = cx; y = cy;
+            const r1 = el.getBoundingClientRect(), r2 = chest.getBoundingClientRect();
+            if (!(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom)) {
+                el.remove(); found++; trigger();
+                document.onmousemove = null; document.ontouchmove = null;
+            }
+        };
+        const stop = () => { document.onmousemove = null; document.ontouchmove = null; };
+        el.onmousedown = start; el.ontouchstart = start;
+    }
+
+    function trigger() {
+        if (navigator.vibrate) navigator.vibrate(50);
+        chest.style.transform = `translate(-50%, -50%) scale(${1 + found*0.2})`;
+        
+        noteOverlay.innerHTML = "";
+        let text = msgs[found-1];
+        let i = 0;
+        const timer = setInterval(() => {
+            noteOverlay.innerHTML += text[i];
+            i++;
+            if (i >= text.length) {
+                clearInterval(timer);
+                if(found < 4) setTimeout(() => { noteOverlay.innerHTML = ""; }, 1800);
+            }
+        }, 50);
+
+        if (found === 4) setTimeout(finishAnim, 3000);
+    }
+
+    function finishAnim() {
+        noteOverlay.style.display = 'none';
+        for(let i=0; i<60; i++) {
+            setTimeout(() => {
+                const e = document.createElement('div');
+                e.className = 'falling-emoji';
+                e.innerText = Math.random() > 0.5 ? '😍' : '🫠';
+                e.style.left = Math.random() * 100 + 'vw';
+                document.body.appendChild(e);
+                setTimeout(() => e.remove(), 2000);
+            }, i * 50);
+        }
+        
+        setTimeout(() => {
+            final.style.display = 'flex';
+            setTimeout(() => {
+                final.style.opacity = '1';
+                typeWriterFinal();
+            }, 100);
+        }, 3200);
+    }
+
+    function typeWriterFinal() {
+        let i = 0;
+        function type() {
+            if (i < finalMsg.length) {
+                finalTypewriter.innerHTML += finalMsg.charAt(i);
+                i++;
+                setTimeout(type, 80);
+            } else {
+                finalTypewriter.innerHTML += '<span class="cursor"></span>';
+            }
+        }
+        type();
+    }
+</script>
+</body>
+</html>
